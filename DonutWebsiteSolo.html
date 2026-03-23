@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D ASCII & Canvas Donut | Interactive Animation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            font-family: 'Courier New', 'Fira Code', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .header p {
+            color: #888;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .donut-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .donut-card {
+            background: rgba(10, 10, 20, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .donut-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+            border-color: rgba(78, 205, 196, 0.3);
+        }
+
+        .donut-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(78, 205, 196, 0.5);
+            display: inline-block;
+            color: #4ecdc4;
+        }
+
+        .ascii-container {
+            background: #000000;
+            border-radius: 12px;
+            overflow: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 1.2;
+            padding: 15px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        #d {
+            color: #4ecdc4;
+            white-space: pre;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 1.2;
+            text-shadow: 0 0 2px rgba(78, 205, 196, 0.5);
+            margin: 0;
+            display: block;
+        }
+
+        .canvas-container {
+            background: #000000;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.2);
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, rgba(78, 205, 196, 0.2), rgba(255, 107, 107, 0.2));
+            border: 1px solid rgba(78, 205, 196, 0.5);
+            color: #4ecdc4;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: monospace;
+            backdrop-filter: blur(5px);
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, rgba(78, 205, 196, 0.4), rgba(255, 107, 107, 0.4));
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.3);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .info-panel {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-top: 20px;
+            text-align: center;
+            border: 1px solid rgba(78, 205, 196, 0.2);
+        }
+
+        .info-panel p {
+            color: #aaa;
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+
+        .info-panel a {
+            color: #4ecdc4;
+            text-decoration: none;
+            border-bottom: 1px dotted #4ecdc4;
+        }
+
+        .info-panel a:hover {
+            color: #ff6b6b;
+        }
+
+        .status-badge {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #4ecdc4;
+            animation: pulse 1.5s infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(78, 205, 196, 0.7);
+            }
+            50% {
+                opacity: 0.6;
+                box-shadow: 0 0 0 5px rgba(78, 205, 196, 0);
+            }
+        }
+
+        @media (max-width: 1100px) {
+            .donut-grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            .ascii-container {
+                font-size: 8px;
+            }
+            #d {
+                font-size: 8px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .ascii-container {
+                font-size: 5px;
+                padding: 8px;
+            }
+            #d {
+                font-size: 5px;
+            }
+            button {
+                padding: 8px 20px;
+                font-size: 0.85rem;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a2e;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #4ecdc4;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff6b6b;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>✦ 3D SPINNING DONUT ✦</h1>
+        <p>ASCII Art | Canvas Render | Interactive Animation</p>
+    </div>
+
+    <div class="donut-grid">
+        <!-- ASCII Donut Card -->
+        <div class="donut-card">
+            <div class="donut-title">
+                <span class="status-badge"></span>
+                ASCII TERMINAL STYLE
+            </div>
+            <div class="ascii-container">
+                <pre id="d"></pre>
+            </div>
+        </div>
+
+        <!-- Canvas Donut Card -->
+        <div class="donut-card">
+            <div class="donut-title">
+                <span class="status-badge"></span>
+                CANVAS RENDER (3D)
+            </div>
+            <div class="canvas-container">
+                <canvas id="canvasdonut" width="320" height="240" style="width: 100%; height: auto; max-width: 320px; aspect-ratio: 320/240;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="toggleAsciiBtn">⏸️ Pause ASCII</button>
+        <button id="toggleCanvasBtn">⏸️ Pause Canvas</button>
+        <button id="restartAllBtn">🔄 Restart All</button>
+    </div>
+
+    <div class="info-panel">
+        <p>🎨 <strong>Classic Donut Math</strong> — Inspired by Andy Sloane's famous donut.c | Both animations run simultaneously | Click buttons to control each independently | The donut spins in 3D space with dynamic lighting</p>
+        <p style="margin-top: 8px;">📐 <strong>Technical:</strong> ASCII version uses character shading (.,-~:;=!*#$@) | Canvas version uses alpha-blended particles for smooth lighting | Both share rotation angles A & B for synchronized movement when both are running</p>
+    </div>
+</div>
+
+<script>
+(function() {
+    var _onload = function() {
+        var pretag = document.getElementById('d');
+        var canvastag = document.getElementById('canvasdonut');
+
+        var tmr1 = undefined, tmr2 = undefined;
+        var A = 1, B = 1;
+
+        // ==================== ASCII DONUT FRAME ====================
+        // Original donut.c algorithm ported to JavaScript
+        var asciiframe = function() {
+            if (!pretag) return;
+            
+            var b = [];
+            var z = [];
+            A += 0.07;
+            B += 0.03;
+            var cA = Math.cos(A), sA = Math.sin(A),
+                cB = Math.cos(B), sB = Math.sin(B);
+            
+            for (var k = 0; k < 1760; k++) {
+                b[k] = k % 80 == 79 ? "\n" : " ";
+                z[k] = 0;
+            }
+            
+            for (var j = 0; j < 6.28; j += 0.07) { // theta
+                var ct = Math.cos(j), st = Math.sin(j);
+                for (var i = 0; i < 6.28; i += 0.02) { // phi
+                    var sp = Math.sin(i), cp = Math.cos(i),
+                        h = ct + 2,
+                        D = 1 / (sp * h * sA + st * cA + 5),
+                        t = sp * h * cA - st * sA;
+                    
+                    var x = 0 | (40 + 30 * D * (cp * h * cB - t * sB)),
+                        y = 0 | (12 + 15 * D * (cp * h * sB + t * cB)),
+                        o = x + 80 * y,
+                        N = 0 | (8 * ((st * sA - sp * ct * cA) * cB - sp * ct * sA - st * cA - cp * ct * sB));
+                    
+                    if (y < 22 && y >= 0 && x >= 0 && x < 79 && D > z[o]) {
+                        z[o] = D;
+                        b[o] = ".,-~:;=!*#$@"[N > 0 ? N : 0];
+                    }
+                }
+            }
+            
+            if (pretag) {
+                pretag.innerHTML = b.join("");
+            }
+        };
+
+        // ASCII animation control
+        window.anim1 = function() {
+            if (tmr1 === undefined) {
+                tmr1 = setInterval(asciiframe, 50);
+                return true;
+            } else {
+                clearInterval(tmr1);
+                tmr1 = undefined;
+                return false;
+            }
+        };
+
+        // ==================== CANVAS DONUT FRAME ====================
+        // Reimplementation with proper 3D projection and lighting
+        var R1 = 1;
+        var R2 = 2;
+        var K1 = 150;
+        var K2 = 5;
+        
+        var canvasframe = function() {
+            if (!canvastag) return;
+            
+            var ctx = canvastag.getContext('2d');
+            if (!ctx) return;
+            
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            
+            // Only update A and B if ASCII animation isn't running, otherwise they're already being updated
+            // This prevents double speed when both are running, but we want them to stay in sync
+            // Actually for independent control, we should update A and B only if at least one is running
+            // But to keep consistent motion, we update here only if ASCII is NOT running
+            // However, if both are running, ASCII updates them anyway. If only canvas runs, we update here.
+            if (tmr1 === undefined) {
+                A += 0.07;
+                B += 0.03;
+            }
+            
+            var cA = Math.cos(A), sA = Math.sin(A),
+                cB = Math.cos(B), sB = Math.sin(B);
+            
+            // Precompute for performance
+            var width = ctx.canvas.width;
+            var height = ctx.canvas.height;
+            
+            for (var j = 0; j < 6.28; j += 0.3) { // theta
+                var ct = Math.cos(j), st = Math.sin(j);
+                for (var i = 0; i < 6.28; i += 0.1) { // phi
+                    var sp = Math.sin(i), cp = Math.cos(i);
+                    var ox = R2 + R1 * ct;
+                    var oy = R1 * st;
+                    
+                    // 3D rotation transformations
+                    var x = ox * (cB * cp + sA * sB * sp) - oy * cA * sB;
+                    var y = ox * (sB * cp - sA * cB * sp) + oy * cA * cB;
+                    var ooz = 1 / (K2 + cA * ox * sp + sA * oy);
+                    var xp = (width / 2 + 10 + K1 * ooz * x);
+                    var yp = (height / 2 - 10 - K1 * ooz * y);
+                    
+                    // Luminance calculation for lighting
+                    var L = 0.7 * (cp * ct * sB - cA * ct * sp - sA * st + cB * (cA * st - ct * sA * sp));
+                    
+                    if (L > 0 && xp >= 0 && xp < width && yp >= 0 && yp < height) {
+                        // Alpha based on luminance for smooth glow effect
+                        var alpha = Math.min(L * 0.9, 0.95);
+                        ctx.fillStyle = 'rgba(255, 255, 255, ' + alpha + ')';
+                        ctx.fillRect(xp, yp, 1.8, 1.8);
+                        
+                        // Add slight highlight for edges
+                        if (L > 0.6) {
+                            ctx.fillStyle = 'rgba(78, 205, 196, ' + (L * 0.3) + ')';
+                            ctx.fillRect(xp, yp, 1.8, 1.8);
+                        }
+                    }
+                }
+            }
+        };
+        
+        // Canvas animation control
+        window.anim2 = function() {
+            if (tmr2 === undefined) {
+                tmr2 = setInterval(canvasframe, 50);
+                return true;
+            } else {
+                clearInterval(tmr2);
+                tmr2 = undefined;
+                return false;
+            }
+        };
+        
+        // Restart both animations
+        window.restartAll = function() {
+            // Reset angles
+            A = 1;
+            B = 1;
+            
+            // Stop both if running
+            if (tmr1 !== undefined) {
+                clearInterval(tmr1);
+                tmr1 = undefined;
+            }
+            if (tmr2 !== undefined) {
+                clearInterval(tmr2);
+                tmr2 = undefined;
+            }
+            
+            // Start both
+            tmr1 = setInterval(asciiframe, 50);
+            tmr2 = setInterval(canvasframe, 50);
+            
+            // Update button text if needed (optional)
+            updateButtonStates();
+        };
+        
+        // Helper to update button text based on states
+        function updateButtonStates() {
+            const asciiBtn = document.getElementById('toggleAsciiBtn');
+            const canvasBtn = document.getElementById('toggleCanvasBtn');
+            if (asciiBtn) {
+                asciiBtn.innerHTML = tmr1 !== undefined ? '⏸️ Pause ASCII' : '▶️ Start ASCII';
+            }
+            if (canvasBtn) {
+                canvasBtn.innerHTML = tmr2 !== undefined ? '⏸️ Pause Canvas' : '▶️ Start Canvas';
+            }
+        }
+        
+        // Initialize everything
+        if (pretag !== undefined && pretag !== null) {
+            // Initial frame
+            asciiframe();
+            window.anim1(); // Start ASCII by default
+        }
+        if (canvastag !== undefined && canvastag !== null) {
+            canvasframe();
+            window.anim2(); // Start Canvas by default
+        }
+        
+        // Expose controls globally for button event handlers
+        window.toggleAscii = function() {
+            if (tmr1 !== undefined) {
+                clearInterval(tmr1);
+                tmr1 = undefined;
+            } else {
+                tmr1 = setInterval(asciiframe, 50);
+            }
+            updateButtonStates();
+        };
+        
+        window.toggleCanvas = function() {
+            if (tmr2 !== undefined) {
+                clearInterval(tmr2);
+                tmr2 = undefined;
+            } else {
+                tmr2 = setInterval(canvasframe, 50);
+            }
+            updateButtonStates();
+        };
+        
+        // Store references for cleanup
+        window.__donutIntervals = { tmr1, tmr2 };
+        
+        updateButtonStates();
+    };
+    
+    // Wait for DOM to be ready
+    if (document.readyState === 'loading') {
+        if (document.all)
+            window.attachEvent('onload', _onload);
+        else
+            window.addEventListener("load", _onload, false);
+    } else {
+        _onload();
+    }
+})();
+
+// Set up button event listeners after DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+    const asciiBtn = document.getElementById('toggleAsciiBtn');
+    const canvasBtn = document.getElementById('toggleCanvasBtn');
+    const restartBtn = document.getElementById('restartAllBtn');
+    
+    if (asciiBtn) {
+        asciiBtn.addEventListener('click', function() {
+            if (window.toggleAscii) window.toggleAscii();
+            else {
+                // Fallback: call the global anim1
+                if (window.anim1) window.anim1();
+            }
+            // Update button text
+            setTimeout(() => {
+                const isRunning = document.getElementById('toggleAsciiBtn')?.innerText.includes('Pause');
+                // No need to manually set, toggleAscii updates via updateButtonStates if available
+            }, 10);
+        });
+    }
+    
+    if (canvasBtn) {
+        canvasBtn.addEventListener('click', function() {
+            if (window.toggleCanvas) window.toggleCanvas();
+            else {
+                if (window.anim2) window.anim2();
+            }
+        });
+    }
+    
+    if (restartBtn) {
+        restartBtn.addEventListener('click', function() {
+            if (window.restartAll) {
+                window.restartAll();
+            } else {
+                // Fallback restart logic
+                if (window.__donutIntervals) {
+                    if (window.__donutIntervals.tmr1) clearInterval(window.__donutIntervals.tmr1);
+                    if (window.__donutIntervals.tmr2) clearInterval(window.__donutIntervals.tmr2);
+                }
+                location.reload(); // Simple reload if restart function not available
+            }
+        });
+    }
+});
+
+// Additional frame for better canvas rendering on resize/visibility
+window.addEventListener('resize', function() {
+    // Optional: re-trigger canvas frame if needed
+    const canvas = document.getElementById('canvasdonut');
+    if (canvas && canvas.getContext) {
+        // Just a small redraw hint (will be handled by interval)
+    }
+});
+
+// Visibility API: pause animations when tab is hidden to save resources
+document.addEventListener('visibilitychange', function() {
+    // Optional: we can pause/resume, but keeping simple - the intervals keep running but it's fine
+    // For performance, you could add logic here, but not necessary for demo
+});
+</script>
+</body>
+</html>
